@@ -1,5 +1,4 @@
-import { motion, useInView, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 import photo1 from "@/assets/photo-reportage-1.jpg";
@@ -18,100 +17,162 @@ const photos = [
   { src: photo6, title: "Centre de santé", location: "Province", caption: "L'accès aux soins, un défi permanent" },
 ];
 
-const PhotoPortfolio = () => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const [lightbox, setLightbox] = useState<number | null>(null);
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.disconnect(); } },
+      { rootMargin: "-100px", threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return inView;
+}
 
-  const navigate = (dir: number) => {
+const PhotoPortfolio = () => {
+  const ref = useRef<HTMLElement>(null);
+  const isInView = useInView(ref);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  const navigate = useCallback((dir: number) => {
+    setLightbox((prev) => {
+      if (prev === null) return null;
+      return (prev + dir + photos.length) % photos.length;
+    });
+  }, []);
+
+  useEffect(() => {
     if (lightbox === null) return;
-    setLightbox((lightbox + dir + photos.length) % photos.length);
-  };
+    const handler = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case "Escape": setLightbox(null); break;
+        case "ArrowLeft": navigate(-1); break;
+        case "ArrowRight": navigate(1); break;
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [lightbox, navigate]);
+
+  useEffect(() => {
+    if (lightbox !== null) {
+      previousFocusRef.current = document.activeElement as HTMLElement;
+      lightboxRef.current?.focus();
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+      previousFocusRef.current?.focus();
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [lightbox]);
+
+  const focusTrap = useCallback((e: React.KeyboardEvent) => {
+    if (e.key !== "Tab" || !lightboxRef.current) return;
+    const focusable = lightboxRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }, []);
 
   return (
-    <section id="photos" className="py-24 md:py-32 bg-background">
-      <div className="container mx-auto px-6" ref={ref}>
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-        >
-          <p className="text-primary font-body text-sm uppercase tracking-[0.2em] mb-3">Photojournalisme</p>
-          <h2 className="font-display text-3xl md:text-5xl font-bold text-foreground mb-12">
+    <section id="photos" ref={ref} className="py-24 md:py-32 bg-background">
+      <div className="container-padding mx-auto max-w-[1280px]">
+        <div className={`reveal ${isInView ? "reveal--visible" : ""}`}>
+          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-12 leading-[1.15]">
             Galerie photo
           </h2>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
           {photos.map((photo, i) => (
-            <motion.button
+            <button
               key={photo.title}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={isInView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ duration: 0.5, delay: 0.1 * i }}
               onClick={() => setLightbox(i)}
-              className="group relative aspect-square overflow-hidden rounded-lg cursor-pointer"
+              style={{ "--i": i } as React.CSSProperties}
+              className={`stagger-item ${isInView ? "reveal--visible" : ""} group relative aspect-square overflow-hidden rounded-xl bg-muted focus-ring`}
+              aria-label={`Voir ${photo.title} — ${photo.location}`}
             >
               <img
                 src={photo.src}
                 alt={photo.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 loading="lazy"
+                decoding="async"
               />
-              <div className="absolute inset-0 bg-background/0 group-hover:bg-background/60 transition-colors duration-300 flex items-end">
-                <div className="p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                  <p className="font-display text-sm font-semibold text-foreground">{photo.title}</p>
-                  <p className="font-body text-xs text-muted-foreground">{photo.location}</p>
+              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/0 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 flex items-end">
+                <div className="p-4">
+                  <p className="text-sm font-semibold text-white">{photo.title}</p>
+                  <p className="text-xs text-white/70">{photo.location}</p>
                 </div>
               </div>
-            </motion.button>
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Lightbox */}
-      <AnimatePresence>
-        {lightbox !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-sm flex items-center justify-center p-4"
+      {lightbox !== null && (
+        <div
+          ref={lightboxRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Photo : ${photos[lightbox].title}`}
+          tabIndex={-1}
+          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4 lightbox-enter"
+          onClick={() => setLightbox(null)}
+          onKeyDown={focusTrap}
+        >
+          <button
+            className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
             onClick={() => setLightbox(null)}
+            aria-label="Fermer"
           >
-            <button
-              className="absolute top-6 right-6 text-foreground hover:text-primary transition-colors"
-              onClick={() => setLightbox(null)}
-            >
-              <X size={28} />
-            </button>
-            <button
-              className="absolute left-4 md:left-8 text-foreground hover:text-primary transition-colors"
-              onClick={(e) => { e.stopPropagation(); navigate(-1); }}
-            >
-              <ChevronLeft size={36} />
-            </button>
-            <button
-              className="absolute right-4 md:right-8 text-foreground hover:text-primary transition-colors"
-              onClick={(e) => { e.stopPropagation(); navigate(1); }}
-            >
-              <ChevronRight size={36} />
-            </button>
-            <div className="max-w-4xl max-h-[85vh] flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
-              <img
-                src={photos[lightbox].src}
-                alt={photos[lightbox].title}
-                className="max-h-[70vh] w-auto rounded-lg object-contain"
-              />
-              <div className="mt-4 text-center">
-                <p className="font-display text-xl font-semibold text-foreground">{photos[lightbox].title}</p>
-                <p className="font-body text-sm text-muted-foreground mt-1">{photos[lightbox].caption}</p>
-                <p className="font-body text-xs text-dim mt-1">{photos[lightbox].location}</p>
-              </div>
+            <X size={24} />
+          </button>
+
+          <button
+            className="absolute left-2 md:left-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
+            onClick={(e) => { e.stopPropagation(); navigate(-1); }}
+            aria-label="Photo précédente"
+          >
+            <ChevronLeft size={28} />
+          </button>
+
+          <button
+            className="absolute right-2 md:right-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
+            onClick={(e) => { e.stopPropagation(); navigate(1); }}
+            aria-label="Photo suivante"
+          >
+            <ChevronRight size={28} />
+          </button>
+
+          <div className="flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+            <img
+              src={photos[lightbox].src}
+              alt={photos[lightbox].title}
+              className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain shadow-2xl"
+            />
+            <div className="mt-5 text-center max-w-lg">
+              <p className="text-lg font-semibold text-white">{photos[lightbox].title}</p>
+              <p className="text-sm text-white/70 mt-1">{photos[lightbox].caption}</p>
+              <p className="text-xs text-white/50 mt-1">{photos[lightbox].location}</p>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

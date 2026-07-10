@@ -1,5 +1,4 @@
-import { motion, useInView } from "framer-motion";
-import { useRef } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Briefcase } from "lucide-react";
 
 const experiences = [
@@ -24,7 +23,7 @@ const experiences = [
     ],
   },
   {
-    role: "Stagiaire rédactrice",
+    role: "Stagiaire rédacteur",
     company: "Radio Liberté FM",
     period: "Oct. 2023 – Janv. 2024",
     missions: [
@@ -35,59 +34,65 @@ const experiences = [
   },
 ];
 
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.disconnect(); } },
+      { rootMargin: "-100px", threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return inView;
+}
+
 const ExperienceSection = () => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const ref = useRef<HTMLElement>(null);
+  const isInView = useInView(ref);
 
   return (
-    <section id="experiences" className="py-24 md:py-32 bg-card">
-      <div className="container mx-auto px-6" ref={ref}>
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-        >
-          <p className="text-primary font-body text-sm uppercase tracking-[0.2em] mb-3">Parcours</p>
-          <h2 className="font-display text-3xl md:text-5xl font-bold text-foreground mb-12">
+    <section id="experiences" ref={ref} className="py-24 md:py-32 bg-card">
+      <div className="container-padding mx-auto max-w-[1280px]">
+        <div className={`reveal ${isInView ? "reveal--visible" : ""}`}>
+          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-12 leading-[1.15]">
             Expériences professionnelles
           </h2>
-        </motion.div>
+        </div>
 
         <div className="relative">
-          {/* Timeline line */}
-          <div className="absolute left-[19px] md:left-[23px] top-0 bottom-0 w-px bg-border" />
+          <div className="absolute left-[19px] md:left-[23px] top-0 bottom-0 w-[1.5px] bg-border rounded-full" />
 
-          <div className="space-y-10">
+          <div className="space-y-6">
             {experiences.map((exp, i) => (
-              <motion.div
+              <div
                 key={exp.company}
-                initial={{ opacity: 0, x: -20 }}
-                animate={isInView ? { opacity: 1, x: 0 } : {}}
-                transition={{ duration: 0.6, delay: 0.2 * i }}
-                className="relative pl-14 md:pl-16"
+                style={{ "--i": i } as React.CSSProperties}
+                className={`stagger-item ${isInView ? "reveal--visible" : ""} relative pl-14 md:pl-16`}
               >
-                {/* Timeline dot */}
-                <div className="absolute left-2.5 md:left-3 top-1 w-4 h-4 rounded-full gradient-accent shadow-glow" />
+                <div className="absolute left-[13px] md:left-[17px] top-[7px] w-[13px] h-[13px] rounded-full bg-primary ring-[4px] ring-card" />
 
-                <div className="bg-elevated rounded-lg p-6 border border-border hover:border-primary/30 transition-colors">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Briefcase className="text-primary" size={16} />
-                      <h3 className="font-display text-lg font-semibold text-foreground">{exp.role}</h3>
+                <div className="bg-elevated rounded-xl p-5 md:p-6 border border-border card-hover">
+                  <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-2 gap-1">
+                    <div className="flex items-center gap-2.5">
+                      <Briefcase className="text-primary shrink-0 mt-0.5" size={15} />
+                      <h3 className="text-base md:text-lg font-semibold text-foreground">{exp.role}</h3>
                     </div>
-                    <span className="font-body text-xs text-primary mt-1 md:mt-0">{exp.period}</span>
+                    <span className="text-xs font-medium text-primary/80 mt-1 md:mt-0.5 ml-7 md:ml-0">{exp.period}</span>
                   </div>
-                  <p className="font-body text-sm text-muted-foreground mb-3">{exp.company}</p>
-                  <ul className="space-y-1.5">
+                  <p className="text-sm text-muted-foreground mb-3 ml-7">{exp.company}</p>
+                  <ul className="space-y-2 ml-7">
                     {exp.missions.map((m) => (
-                      <li key={m} className="font-body text-sm text-muted-foreground flex items-start gap-2">
-                        <span className="text-primary mt-1.5 shrink-0">•</span>
+                      <li key={m} className="text-sm text-muted-foreground flex items-start gap-3 leading-relaxed">
+                        <span className="text-primary mt-2 shrink-0 w-1 h-1 rounded-full bg-current" />
                         {m}
                       </li>
                     ))}
                   </ul>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>

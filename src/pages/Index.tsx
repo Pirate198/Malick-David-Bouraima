@@ -11,12 +11,14 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <HeroSection />
-      <AboutSection />
-      <VideoPortfolio />
-      <PhotoPortfolio />
-      <ExperienceSection />
-      <ContactSection />
+      <main id="main-content">
+        <HeroSection />
+        <AboutSection />
+        <VideoPortfolio />
+        <PhotoPortfolio />
+        <ExperienceSection />
+        <ContactSection />
+      </main>
       <Footer />
     </div>
   );
