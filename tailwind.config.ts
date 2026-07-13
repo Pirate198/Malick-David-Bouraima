@@ -15,7 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        primary: ['Satoshi', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Space Grotesk', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -62,6 +63,14 @@ export default {
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],
         caption: ["0.75rem", { lineHeight: "1rem" }],
+      },
+      zIndex: {
+        dropdown: "var(--z-dropdown)",
+        sticky: "var(--z-sticky)",
+        modal: "var(--z-modal)",
+        "modal-backdrop": "var(--z-modal-backdrop)",
+        toast: "var(--z-toast)",
+        tooltip: "var(--z-tooltip)",
       },
     },
   },

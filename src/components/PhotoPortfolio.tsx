@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useInView } from "@/hooks/use-in-view";
 
 import photo1 from "@/assets/photo-reportage-1.jpg";
 import photo2 from "@/assets/photo-reportage-2.jpg";
@@ -17,24 +18,8 @@ const photos = [
   { src: photo6, title: "Centre de santé", location: "Province", caption: "L'accès aux soins, un défi permanent" },
 ];
 
-function useInView(ref: React.RefObject<HTMLElement | null>) {
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.disconnect(); } },
-      { rootMargin: "-100px", threshold: 0 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return inView;
-}
-
 const PhotoPortfolio = () => {
-  const ref = useRef<HTMLElement>(null);
-  const isInView = useInView(ref);
+  const { ref, inView } = useInView("-100px");
   const [lightbox, setLightbox] = useState<number | null>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -90,20 +75,21 @@ const PhotoPortfolio = () => {
 
   return (
     <section id="photos" ref={ref} className="py-24 md:py-32 bg-background">
-      <div className="container-padding mx-auto max-w-[1280px]">
-        <div className={`reveal ${isInView ? "reveal--visible" : ""}`}>
-          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-12 leading-[1.15]">
+      <div className="container-padding mx-auto max-w-[1400px]">
+        <div className={`reveal ${inView ? "reveal--visible" : ""}`}>
+          <span className="section-label">Portfolio</span>
+          <h2 className="section-title">
             Galerie photo
           </h2>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
           {photos.map((photo, i) => (
             <button
               key={photo.title}
               onClick={() => setLightbox(i)}
               style={{ "--i": i } as React.CSSProperties}
-              className={`stagger-item ${isInView ? "reveal--visible" : ""} group relative aspect-square overflow-hidden rounded-xl bg-muted focus-ring`}
+              className={`stagger-item ${inView ? "reveal--visible" : ""} group relative aspect-square overflow-hidden rounded-xl bg-muted focus-ring`}
               aria-label={`Voir ${photo.title} — ${photo.location}`}
             >
               <img
@@ -131,39 +117,39 @@ const PhotoPortfolio = () => {
           aria-modal="true"
           aria-label={`Photo : ${photos[lightbox].title}`}
           tabIndex={-1}
-          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4 lightbox-enter"
+          className="fixed inset-0 z-modal bg-black/90 flex items-center justify-center p-4 lightbox-enter"
           onClick={() => setLightbox(null)}
           onKeyDown={focusTrap}
         >
           <button
-            className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
+            className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-xl flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
             onClick={() => setLightbox(null)}
             aria-label="Fermer"
           >
-            <X size={24} />
+            <X size={22} />
           </button>
 
           <button
-            className="absolute left-2 md:left-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
+            className="absolute left-4 md:left-6 w-10 h-10 rounded-xl flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
             onClick={(e) => { e.stopPropagation(); navigate(-1); }}
             aria-label="Photo précédente"
           >
-            <ChevronLeft size={28} />
+            <ChevronLeft size={24} />
           </button>
 
           <button
-            className="absolute right-2 md:right-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
+            className="absolute right-4 md:right-6 w-10 h-10 rounded-xl flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring"
             onClick={(e) => { e.stopPropagation(); navigate(1); }}
             aria-label="Photo suivante"
           >
-            <ChevronRight size={28} />
+            <ChevronRight size={24} />
           </button>
 
           <div className="flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
             <img
               src={photos[lightbox].src}
               alt={photos[lightbox].title}
-              className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain shadow-2xl"
+              className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
             />
             <div className="mt-5 text-center max-w-lg">
               <p className="text-lg font-semibold text-white">{photos[lightbox].title}</p>

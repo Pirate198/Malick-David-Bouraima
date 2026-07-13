@@ -25,7 +25,6 @@ const Navbar = () => {
 
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
-
     navLinks.forEach((link) => {
       const el = document.getElementById(link.id);
       if (!el) return;
@@ -38,16 +37,11 @@ const Navbar = () => {
       observer.observe(el);
       observers.push(observer);
     });
-
     return () => observers.forEach((o) => o.disconnect());
   }, []);
 
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = mobileOpen ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [mobileOpen]);
 
@@ -55,18 +49,18 @@ const Navbar = () => {
     <header role="banner">
       <nav
         aria-label="Navigation principale"
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-sticky transition-all duration-300 ${
           isScrolled
-            ? "bg-background/80 backdrop-blur-xl border-b border-border shadow-sm"
+            ? "bg-background/80 backdrop-blur-xl border-b border-border"
             : "bg-transparent"
         }`}
       >
-        <div className="container-padding mx-auto flex items-center justify-between h-16 md:h-20 max-w-[1280px]">
+        <div className="container-padding mx-auto flex items-center justify-between h-16 md:h-20 max-w-[1400px]">
           <a
             href="#accueil"
-            className="font-primary text-lg md:text-xl font-bold tracking-tight text-foreground focus-ring rounded-md px-1"
+            className="font-display text-lg md:text-xl font-bold tracking-tight text-foreground focus-ring rounded-md px-1"
           >
-            MD<span className="text-primary">.</span>Bouraima
+            M<span className="text-primary">.</span>Bouraima
           </a>
 
           <div className="hidden md:flex items-center gap-1">
@@ -82,29 +76,31 @@ const Navbar = () => {
               >
                 {link.label}
                 {activeSection === link.id && (
-                  <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-primary" />
+                  <span className="absolute -bottom-px left-3 right-3 h-0.5 rounded-full bg-primary" />
                 )}
               </a>
             ))}
           </div>
 
-          <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="relative w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-foreground focus-ring rounded-md"
-            aria-label="Changer le thème"
-          >
-            <Sun size={18} className="rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-            <Moon size={18} className="absolute rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="btn-ghost w-10 h-10"
+              aria-label="Changer le thème"
+            >
+              <Sun size={16} className="rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+              <Moon size={16} className="absolute rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+            </button>
 
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden relative w-10 h-10 flex items-center justify-center text-foreground focus-ring rounded-md"
-            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="md:hidden btn-ghost w-10 h-10"
+              aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
         </div>
 
         <div
@@ -113,7 +109,7 @@ const Navbar = () => {
           }`}
         >
           <div className="bg-background/90 backdrop-blur-xl border-b border-border">
-            <div className="container-padding mx-auto py-4 flex flex-col gap-1 max-w-[1280px]">
+            <div className="container-padding mx-auto py-4 flex flex-col gap-1 max-w-[1400px]">
               {navLinks.map((link) => (
                 <a
                   key={link.href}

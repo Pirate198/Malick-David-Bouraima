@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { Play, X } from "lucide-react";
+import { useInView } from "@/hooks/use-in-view";
 
 const videos = [
   {
@@ -22,27 +23,12 @@ const videos = [
   },
 ];
 
-function useInView(ref: React.RefObject<HTMLElement | null>) {
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.disconnect(); } },
-      { rootMargin: "-80px", threshold: 0 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return inView;
-}
-
 const VideoPortfolio = () => {
-  const ref = useRef<HTMLElement>(null);
-  const isInView = useInView(ref);
+  const { ref, inView } = useInView("-80px");
   const [featured, ...rest] = videos;
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const close = useCallback(() => setActiveVideo(null), []);
 
@@ -52,33 +38,48 @@ const VideoPortfolio = () => {
       if (e.key === "Escape") close();
     };
     document.addEventListener("keydown", handler);
+    previousFocusRef.current = document.activeElement as HTMLElement;
     modalRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handler);
+      document.body.style.overflow = "";
+      previousFocusRef.current?.focus();
+    };
   }, [activeVideo, close]);
 
-  useEffect(() => {
-    if (activeVideo) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
+  const focusTrap = useCallback((e: React.KeyboardEvent) => {
+    if (e.key !== "Tab" || !modalRef.current) return;
+    const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
     }
-    return () => { document.body.style.overflow = ""; };
-  }, [activeVideo]);
+  }, []);
 
   return (
     <section id="videos" ref={ref} className="py-24 md:py-32 bg-card">
-      <div className="container-padding mx-auto max-w-[1280px]">
-        <div className={`reveal ${isInView ? "reveal--visible" : ""}`}>
-          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-12 leading-[1.15] tracking-tight">
+      <div className="container-padding mx-auto max-w-[1400px]">
+        <div className={`reveal ${inView ? "reveal--visible" : ""}`}>
+          <span className="section-label">Réalisations</span>
+          <h2 className="section-title">
             Reportages vidéo
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-5">
+        <div className="mt-8 grid md:grid-cols-2 gap-5">
           <button
             onClick={() => setActiveVideo(featured.videoId)}
             style={{ "--i": 0 } as React.CSSProperties}
-            className={`stagger-item ${isInView ? "reveal--visible" : ""} group relative bg-elevated rounded-xl overflow-hidden border border-border card-hover md:col-span-2 lg:col-span-1 lg:row-span-2 text-left w-full`}
+            className={`stagger-item ${inView ? "reveal--visible" : ""} group relative bg-elevated rounded-xl overflow-hidden border border-border card-hover md:col-span-2 lg:col-span-1 lg:row-span-2 text-left w-full`}
           >
             <div className="relative aspect-video lg:aspect-[4/3] bg-muted overflow-hidden">
               <img
@@ -89,12 +90,12 @@ const VideoPortfolio = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent" />
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all shadow-lg">
+                <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all shadow-lg backdrop-blur-sm">
                   <Play className="text-primary-foreground ml-0.5" size={22} />
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6">
-                <p className="text-xs font-medium text-primary mb-1.5">{featured.date}</p>
+                <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full inline-block mb-2">{featured.date}</span>
                 <h3 className="text-xl md:text-2xl font-bold text-white mb-1">{featured.title}</h3>
                 <p className="text-sm text-white/70 max-w-md leading-relaxed">{featured.description}</p>
               </div>
@@ -106,7 +107,7 @@ const VideoPortfolio = () => {
               key={video.title}
               onClick={() => setActiveVideo(video.videoId)}
               style={{ "--i": i + 1 } as React.CSSProperties}
-              className={`stagger-item ${isInView ? "reveal--visible" : ""} group bg-elevated rounded-xl overflow-hidden border border-border card-hover text-left w-full`}
+              className={`stagger-item ${inView ? "reveal--visible" : ""} group bg-elevated rounded-xl overflow-hidden border border-border card-hover text-left w-full`}
             >
               <div className="relative aspect-video bg-muted overflow-hidden">
                 <img
@@ -117,12 +118,12 @@ const VideoPortfolio = () => {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-primary/80 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all shadow-lg">
+                  <div className="w-12 h-12 rounded-full bg-primary/80 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all shadow-lg backdrop-blur-sm">
                     <Play className="text-primary-foreground ml-0.5" size={18} />
                   </div>
                 </div>
                 <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <p className="text-xs font-medium text-primary mb-1">{video.date}</p>
+                  <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full inline-block mb-1.5">{video.date}</span>
                   <h3 className="text-base font-bold text-white">{video.title}</h3>
                 </div>
               </div>
@@ -138,22 +139,22 @@ const VideoPortfolio = () => {
         <div
           ref={modalRef}
           tabIndex={-1}
-          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4 lightbox-enter"
+          className="fixed inset-0 z-modal bg-black/90 flex items-center justify-center p-4 lightbox-enter"
           onClick={close}
-          onKeyDown={(e) => { if (e.key === "Escape") close(); }}
+          onKeyDown={focusTrap}
         >
           <button
-            className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring z-10"
+            className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-xl flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all focus-ring z-10"
             onClick={close}
             aria-label="Fermer"
           >
-            <X size={24} />
+            <X size={22} />
           </button>
           <div className="w-full max-w-4xl aspect-video" onClick={(e) => e.stopPropagation()}>
             <iframe
               src={`https://www.youtube.com/embed/${activeVideo}?autoplay=1`}
               title="Lecteur vidéo"
-              className="w-full h-full rounded-lg shadow-2xl"
+              className="w-full h-full rounded-xl shadow-2xl"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
